@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI CHAIN SCANNER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --bg:       #04070c;
+  --bg2:      #080e18;
+  --bg3:      #0c1520;
+  --border:   rgba(0,255,170,0.08);
+  --border2:  rgba(0,255,170,0.18);
+  --green:    #00ffaa;
+  --green2:   #00e676;
+  --dim:      rgba(0,255,170,0.35);
+  --text:     #c8dde8;
+  --muted:    #4a6070;
+  --red:      #ff4466;
+  --gold:     #ffd060;
+  --sol:      #9945FF;
+  --eth:      #627EEA;
+  --bnb:      #F0B90B;
+  --mono:     'Space Mono', monospace;
+  --head:     'Bebas Neue', sans-serif;
+  --body:     'DM Sans', sans-serif;
+}
+
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+
+html { font-size:14px; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-weight: 300;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grid bg */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(0,255,170,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,170,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events:none; z-index:0;
+}
+
+/* Corner decoration */
+body::after {
+  content:'';
+  position:fixed;
+  top:0; right:0;
+  width:400px; height:400px;
+  background: radial-gradient(ellipse at top right, rgba(0,255,170,0.06), transparent 70%);
+  pointer-events:none; z-index:0;
+}
+
+.wrap {
+  position:relative; z-index:1;
+  max-width:1280px; margin:0 auto;
+  padding:32px 24px 80px;
+}
+
+/* ── HEADER ── */
+.hdr {
+  display:flex; align-items:flex-end; justify-content:space-between;
+  margin-bottom:40px; padding-bottom:24px;
+  border-bottom: 1px solid var(--border);
+}
+.hdr-left {}
+.hdr-eyebrow {
+  font-family: var(--mono);
+  font-size:10px; letter-spacing:0.25em; color:var(--dim);
+  text-transform:uppercase; margin-bottom:6px;
+}
+.hdr-title {
+  font-family: var(--head);
+  font-size:52px; letter-spacing:0.06em; line-height:1;
+  color:var(--green);
+  text-shadow: 0 0 60px rgba(0,255,170,0.25);
+}
+.hdr-sub {
+  font-size:12px; color:var(--muted); margin-top:6px;
+  font-family:var(--mono); letter-spacing:0.08em;
+}
+.hdr-right {
+  text-align:right;
+  font-family:var(--mono); font-size:10px;
+}
+.live-dot {
+  display:inline-block; width:6px; height:6px;
+  background:var(--green); border-radius:50%;
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 2s ease-in-out infinite;
+  margin-right:5px; vertical-align:middle;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── PROXY CONFIG ── */
+.proxy-bar {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding:14px 18px;
+  margin-bottom:20px;
+  display:flex; align-items:center; gap:12px;
+  flex-wrap:wrap;
+}
+.proxy-label {
+  font-family:var(--mono); font-size:9px; letter-spacing:0.18em;
+  color:var(--dim); text-transform:uppercase; white-space:nowrap;
+  flex-shrink:0;
+}
+.proxy-input {
+  flex:1; min-width:280px;
+  background:var(--bg3); border:1px solid var(--border2);
+  color:var(--green); font-family:var(--mono); font-size:11px;
+  padding:7px 12px; outline:none;
+  transition:border-color 0.15s, box-shadow 0.15s;
+}
+.proxy-input:focus {
+  border-color:var(--green);
+  box-shadow: 0 0 0 1px rgba(0,255,170,0.2);
+}
+.proxy-input::placeholder { color:var(--muted); }
+.proxy-status {
+  font-family:var(--mono); font-size:9px; letter-spacing:0.1em;
+  padding:4px 10px; border:1px solid; white-space:nowrap;
+}
+.proxy-status.ok  { border-color:rgba(0,230,118,0.4); color:var(--green2); }
+.proxy-status.err { border-color:rgba(255,68,102,0.4); color:var(--red); }
+.proxy-status.idle{ border-color:var(--border); color:var(--muted); }
+
+/* ── CONTROLS ── */
+.controls {
+  display:grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap:1px; background:var(--border);
+  margin-bottom:20px;
+  border:1px solid var(--border);
+}
+.ctrl-group {
+  background:var(--bg2);
+  padding:14px 16px;
+  display:flex; flex-direction:column; gap:8px;
+}
+.ctrl-label {
+  font-family:var(--mono); font-size:8px; letter-spacing:0.2em;
+  color:var(--dim); text-transform:uppercase;
+}
+.chain-pills, .cat-pills {
+  display:flex; gap:5px; flex-wrap:wrap;
+}
+.pill {
+  padding:4px 10px;
+  border:1px solid var(--border2);
+  font-family:var(--mono); font-size:9px; letter-spacing:0.08em;
+  cursor:pointer; color:var(--muted); background:transparent;
+  transition:all 0.12s; text-transform:uppercase;
+  white-space:nowrap;
+}
+.pill:hover { color:var(--text); border-color:rgba(255,255,255,0.2); }
+.pill.active-sol { border-color:var(--sol); color:var(--sol); background:rgba(153,69,255,0.1); }
+.pill.active-eth { border-color:var(--eth); color:var(--eth); background:rgba(98,126,234,0.1); }
+.pill.active-bnb { border-color:var(--bnb); color:var(--bnb); background:rgba(240,185,11,0.1); }
+.pill.active-cat { border-color:var(--green); color:var(--green); background:rgba(0,255,170,0.07); }
+
+.futures-checks { display:flex; gap:10px; flex-wrap:wrap; }
+.fcheck {
+  display:flex; align-items:center; gap:5px;
+  font-family:var(--mono); font-size:9px; color:var(--muted);
+  cursor:pointer;
+}
+.fcheck input { accent-color: var(--green); }
+.fcheck.checked { color:var(--text); }
+
+.ctrl-scan {
+  background:var(--bg2); padding:14px 20px;
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:8px;
+}
+.scan-btn {
+  background:var(--green); color:#000;
+  font-family:var(--head); font-size:18px; letter-spacing:0.12em;
+  border:none; cursor:pointer; padding:10px 28px;
+  transition:all 0.15s; white-space:nowrap;
+  box-shadow: 0 0 24px rgba(0,255,170,0.25);
+}
+.scan-btn:hover:not(:disabled) {
+  box-shadow: 0 0 40px rgba(0,255,170,0.5);
+  transform: translateY(-1px);
+}
+.scan-btn:disabled { background:var(--muted); color:#000; box-shadow:none; cursor:not-allowed; }
+.scan-btn.stop-mode { background:var(--red); box-shadow:0 0 24px rgba(255,68,102,0.25); }
+
+/* ── PROGRESS ── */
+.progress-wrap {
+  margin-bottom:16px;
+  display:none;
+}
+.progress-wrap.visible { display:block; }
+.progress-bar-bg {
+  height:3px; background:rgba(0,255,170,0.08);
+  overflow:hidden; margin-bottom:8px;
+}
+.progress-bar-fill {
+  height:100%;
+  background: linear-gradient(90deg, var(--green), #00ccff);
+  width:0%; transition:width 0.3s ease;
+  box-shadow: 0 0 8px var(--green);
+}
+.progress-meta {
+  display:flex; justify-content:space-between; align-items:center;
+  font-family:var(--mono); font-size:9px; color:var(--muted);
+}
+.progress-meta span { color:var(--dim); }
+
+/* ── STATS ROW ── */
+.stats-row {
+  display:grid; grid-template-columns:repeat(6,1fr);
+  gap:1px; background:var(--border);
+  border:1px solid var(--border);
+  margin-bottom:20px;
+}
+.stat-box {
+  background:var(--bg2); padding:12px 14px;
+  display:flex; flex-direction:column; gap:3px;
+}
+.stat-box-val {
+  font-family:var(--head); font-size:26px;
+  color:var(--text); line-height:1;
+}
+.stat-box-val.green  { color:var(--green); }
+.stat-box-val.sol    { color:var(--sol); }
+.stat-box-val.eth    { color:var(--eth); }
+.stat-box-val.bnb    { color:var(--bnb); }
+.stat-box-val.red    { color:var(--red); }
+.stat-box-lbl {
+  font-family:var(--mono); font-size:8px; letter-spacing:0.16em;
+  color:var(--muted); text-transform:uppercase;
+}
+
+/* ── RESULTS TABLE ── */
+.results-panel {
+  border:1px solid var(--border); background:var(--bg2);
+  overflow:hidden;
+}
+.results-hd {
+  padding:12px 16px;
+  background:var(--bg3);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  flex-wrap:wrap;
+}
+.results-hd-title {
+  font-family:var(--head); font-size:18px; letter-spacing:0.1em; color:var(--green);
+}
+.results-hd-right {
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+}
+.filter-btn {
+  padding:4px 10px; border:1px solid var(--border);
+  font-family:var(--mono); font-size:9px; color:var(--muted);
+  background:transparent; cursor:pointer; letter-spacing:0.1em;
+  transition:all 0.12s;
+}
+.filter-btn:hover { border-color:var(--dim); color:var(--text); }
+.filter-btn.active { border-color:var(--green); color:var(--green); }
+.export-btn {
+  padding:4px 12px; border:1px solid rgba(0,255,170,0.3);
+  font-family:var(--mono); font-size:9px; color:var(--green);
+  background:transparent; cursor:pointer; letter-spacing:0.1em;
+  transition:all 0.12s;
+}
+.export-btn:hover { background:rgba(0,255,170,0.07); }
+.export-btn:disabled { color:var(--muted); border-color:var(--border); cursor:not-allowed; }
+
+.table-wrap { overflow-x:auto; max-height:600px; overflow-y:auto; }
+.table-wrap::-webkit-scrollbar { width:3px; height:3px; }
+.table-wrap::-webkit-scrollbar-thumb { background:var(--border2); }
+
+table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:10px; }
+thead th {
+  padding:10px 12px; text-align:left;
+  background:var(--bg3); border-bottom:1px solid var(--border);
+  color:var(--muted); font-size:8px; letter-spacing:0.18em;
+  text-transform:uppercase; white-space:nowrap; position:sticky; top:0; z-index:2;
+}
+tbody td {
+  padding:9px 12px; border-bottom:1px solid rgba(0,255,170,0.04);
+  vertical-align:middle;
+}
+tbody tr:hover td { background:rgba(0,255,170,0.025); }
+tbody tr:last-child td { border-bottom:none; }
+
+.td-rank  { color:var(--muted); width:40px; }
+.td-coin  { display:flex; align-items:center; gap:8px; }
+.coin-sym {
+  font-family:var(--head); font-size:16px; letter-spacing:0.08em;
+  color:var(--text); white-space:nowrap;
+}
+.coin-name { font-size:9px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:120px; }
+.td-chain { white-space:nowrap; }
+.chain-badge {
+  display:inline-block; padding:2px 7px;
+  font-size:8px; font-weight:700; letter-spacing:0.1em;
+  border:1px solid; border-radius:0;
+  font-family:var(--mono);
+}
+.chain-sol { color:var(--sol); border-color:rgba(153,69,255,0.4); background:rgba(153,69,255,0.08); }
+.chain-eth { color:var(--eth); border-color:rgba(98,126,234,0.4); background:rgba(98,126,234,0.08); }
+.chain-bnb { color:var(--bnb); border-color:rgba(240,185,11,0.4); background:rgba(240,185,11,0.08); }
+.chain-other { color:var(--muted); border-color:var(--border); background:transparent; }
+
+.td-cats { max-width:220px; }
+.cat-tag {
+  display:inline-block; margin:1px 2px;
+  padding:1px 5px; font-size:8px;
+  background:rgba(0,255,170,0.06); color:var(--dim);
+  border:1px solid rgba(0,255,170,0.12); letter-spacing:0.04em;
+}
+.cat-tag.ai-tag {
+  background:rgba(0,255,170,0.12); color:var(--green);
+  border-color:rgba(0,255,170,0.3);
+}
+
+.td-futures { text-align:center; }
+.fut-badge {
+  display:inline-flex; align-items:center; gap:3px;
+  padding:2px 6px; font-size:8px; letter-spacing:0.1em;
+}
+.fut-yes  { color:var(--green2); }
+.fut-no   { color:var(--muted); }
+.fut-chk  { color:var(--gold); animation:blink 1s infinite; }
+
+.td-mcap { color:var(--text); text-align:right; white-space:nowrap; }
+.td-vol  { color:var(--muted); text-align:right; white-space:nowrap; }
+
+/* Empty / loading state */
+.table-empty {
+  padding:60px 20px; text-align:center;
+  color:var(--muted); font-family:var(--mono); font-size:10px;
+  letter-spacing:0.12em; text-transform:uppercase;
+}
+.table-empty .big {
+  font-family:var(--head); font-size:40px; color:var(--border2);
+  display:block; margin-bottom:12px; letter-spacing:0.1em;
+}
+
+/* ── LOG ── */
+.log-panel {
+  margin-top:16px; border:1px solid var(--border);
+  background:var(--bg2); overflow:hidden;
+}
+.log-hd {
+  padding:8px 14px; background:var(--bg3);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  font-family:var(--mono); font-size:9px; color:var(--muted); letter-spacing:0.16em;
+}
+.log-body {
+  font-family:var(--mono); font-size:10px; line-height:1.8;
+  padding:10px 14px; max-height:140px; overflow-y:auto; color:var(--muted);
+}
+.log-body::-webkit-scrollbar { width:3px; }
+.log-body::-webkit-scrollbar-thumb { background:var(--border2); }
+.ll { display:flex; gap:8px; }
+.lt { color:var(--muted); opacity:0.5; flex-shrink:0; }
+.lok  { color:var(--green2); }
+.lerr { color:var(--red); }
+.lwrn { color:var(--gold); }
+.linf { color:var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="hdr-left">
+      <div class="hdr-eyebrow">ATL · Market Intelligence</div>
+      <div class="hdr-title">AI CHAIN SCANNER</div>
+      <div class="hdr-sub">SOL · ETH · BNB &nbsp;/&nbsp; AI · COMPUTE · STORAGE · DEPIN</div>
+    </div>
+    <div class="hdr-right">
+      <div><span class="live-dot"></span><span id="clock" style="color:var(--green);font-size:11px;letter-spacing:0.08em">--:--:-- UTC</span></div>
+      <div style="margin-top:4px;color:var(--muted)">CoinGecko · Bybit · Binance</div>
+    </div>
+  </header>
+
+  <!-- PROXY CONFIG -->
+  <div class="proxy-bar">
+    <span class="proxy-label">CF Worker URL</span>
+    <input class="proxy-input" id="proxyUrl" type="text"
+      placeholder="https://your-worker.your-name.workers.dev"
+      value="">
+    <button class="pill" onclick="testProxy()" style="flex-shrink:0">TEST</button>
+    <span class="proxy-status idle" id="proxyStatus">NOT CONFIGURED</span>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+
+    <!-- Chain filter -->
+    <div class="ctrl-group">
+      <div class="ctrl-label">Chain Filter</div>
+      <div class="chain-pills">
+        <button class="pill active-sol" data-chain="solana" onclick="toggleChain(this,'active-sol')">◎ SOL</button>
+        <button class="pill active-eth" data-chain="ethereum" onclick="toggleChain(this,'active-eth')">◈ ETH</button>
+        <button class="pill active-bnb" data-chain="binance-smart-chain" onclick="toggleChain(this,'active-bnb')">◆ BNB</button>
+      </div>
+    </div>
+
+    <!-- Category filter -->
+    <div class="ctrl-group">
+      <div class="ctrl-label">AI Category Scope</div>
+      <div class="cat-pills" id="catPills">
+        <button class="pill active-cat" data-cat="ai">AI / ML</button>
+        <button class="pill active-cat" data-cat="agents">AI Agents</button>
+        <button class="pill active-cat" data-cat="compute">Compute</button>
+        <button class="pill active-cat" data-cat="storage">Storage</button>
+        <button class="pill active-cat" data-cat="depin">DePIN</button>
+        <button class="pill active-cat" data-cat="data">Data</button>
+        <button class="pill active-cat" data-cat="oracle">Oracle</button>
+      </div>
+    </div>
+
+    <!-- Futures filter -->
+    <div class="ctrl-group">
+      <div class="ctrl-label">Futures Listing Check</div>
+      <div class="futures-checks">
+        <label class="fcheck checked"><input type="checkbox" id="chkBybit" checked> Bybit Perps</label>
+        <label class="fcheck checked"><input type="checkbox" id="chkBinance" checked> Binance USDT-M</label>
+        <label class="fcheck">
+          <input type="checkbox" id="chkFuturesOnly">
+          <span>Listed Only</span>
+        </label>
+      </div>
+      <div style="font-size:9px;color:var(--muted);margin-top:4px;font-family:var(--mono)">
+        Checks both exchanges per coin
+      </div>
+    </div>
+
+    <!-- Scan button -->
+    <div class="ctrl-scan">
+      <button class="scan-btn" id="scanBtn" onclick="startScan()">SCAN</button>
+      <div style="font-family:var(--mono);font-size:8px;color:var(--muted);text-align:center" id="scanHint">
+        SELECT CHAINS + RUN
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="progress-meta">
+      <span id="progressMsg">Initialising…</span>
+      <span id="progressCount">0 / 0</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-box">
+      <div class="stat-box-val green" id="s-total">0</div>
+      <div class="stat-box-lbl">AI Coins Found</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-val sol" id="s-sol">0</div>
+      <div class="stat-box-lbl">Solana</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-val eth" id="s-eth">0</div>
+      <div class="stat-box-lbl">Ethereum</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-val bnb" id="s-bnb">0</div>
+      <div class="stat-box-lbl">BNB Chain</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-val green" id="s-listed">0</div>
+      <div class="stat-box-lbl">Futures Listed</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-box-val" id="s-scanned" style="color:var(--muted)">0</div>
+      <div class="stat-box-lbl">Coins Scanned</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-panel">
+    <div class="results-hd">
+      <span class="results-hd-title">SCAN RESULTS</span>
+      <div class="results-hd-right">
+        <button class="filter-btn active" onclick="setView('all',this)">ALL</button>
+        <button class="filter-btn" onclick="setView('sol',this)">SOL</button>
+        <button class="filter-btn" onclick="setView('eth',this)">ETH</button>
+        <button class="filter-btn" onclick="setView('bnb',this)">BNB</button>
+        <button class="filter-btn" onclick="setView('futures',this)">FUTURES LISTED</button>
+        <button class="export-btn" id="exportBtn" onclick="exportCSV()" disabled>↓ CSV</button>
+        <button class="export-btn" id="exportJsonBtn" onclick="exportJSON()" disabled>↓ JSON</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="tableWrap">
+      <div class="table-empty">
+        <span class="big">◈</span>
+        CONFIGURE PROXY · SELECT CHAINS · PRESS SCAN
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="log-panel">
+    <div class="log-hd">
+      <span>SCAN LOG</span>
+      <button class="filter-btn" style="font-size:8px" onclick="document.getElementById('logBody').innerHTML=''">CLEAR</button>
+    </div>
+    <div class="log-body" id="logBody">
+      <div class="ll"><span class="lt">[INIT]</span><span class="linf">AI Chain Scanner ready. Configure Cloudflare Worker URL and press SCAN.</span></div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  AI CHAIN SCANNER — Core Logic
+// ═══════════════════════════════════════════════════════════════
+
+// ── AI category keywords ───────────────────────────────────────
+// These match against CoinGecko's categories[] array (lowercase).
+// Grouped by type so the UI category pills map to them cleanly.
+const CAT_GROUPS = {
+  ai: [
+    'artificial intelligence',
+    'ai',
+    'artificial intelligence (ai)',
+    'generative ai',
+    'decentralized ai',
+    'ai meme coins',
+    'machine learning',
+  ],
+  agents: [
+    'ai agents',
+    'agent',
+    'autonomous agents',
+  ],
+  compute: [
+    'distributed computing',
+    'decentralized computing',
+    'cloud computing',
+    'gpu',
+    'computing',
+    'render',
+  ],
+  storage: [
+    'decentralized storage',
+    'storage',
+    'filecoin ecosystem',
+    'arweave ecosystem',
+    'distributed storage',
+    'data storage',
+  ],
+  depin: [
+    'depin',
+    'decentralized physical infrastructure',
+    'physical infrastructure',
+    'decentralized wireless',
+    'iot',
+  ],
+  data: [
+    'data availability',
+    'data economy',
+    'data marketplace',
+    'big data',
+    'data',
+    'data management',
+  ],
+  oracle: [
+    'oracle',
+    'oracles',
+    'data oracles',
+    'decentralized oracle',
+  ],
+};
+
+// Chain platform IDs (CoinGecko asset_platform_id)
+const CHAIN_MAP = {
+  solana:              { label:'SOL', color:'#9945FF', cls:'chain-sol' },
+  ethereum:            { label:'ETH', color:'#627EEA', cls:'chain-eth' },
+  'binance-smart-chain':{ label:'BNB', color:'#F0B90B', cls:'chain-bnb' },
+};
+
+// Futures exchange endpoints (CORS-safe)
+const BYBIT_TICKERS_URL   = 'https://api.bybit.com/v5/market/tickers?category=linear';
+const BINANCE_FAPI_URL    = 'https://fapi.binance.com/fapi/v1/exchangeInfo';
+
+// ── State ──────────────────────────────────────────────────────
+let results        = [];
+let viewFilter     = 'all';
+let isScanning     = false;
+let shouldStop     = false;
+let bybitSymbols   = new Set();
+let binanceSymbols = new Set();
+let activeChains   = new Set(['solana','ethereum','binance-smart-chain']);
+let activeCats     = new Set(['ai','agents','compute','storage','depin','data','oracle']);
+
+// ── Clock ──────────────────────────────────────────────────────
+function tickClock() {
+  const n = new Date();
+  const p = v => String(v).padStart(2,'0');
+  document.getElementById('clock').textContent =
+    `${p(n.getUTCHours())}:${p(n.getUTCMinutes())}:${p(n.getUTCSeconds())} UTC`;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+// ── Logging ────────────────────────────────────────────────────
+function log(msg, type='inf') {
+  const el   = document.getElementById('logBody');
+  const line = document.createElement('div');
+  line.className = 'll';
+  const t = new Date().toTimeString().slice(0,8);
+  line.innerHTML = `<span class="lt">[${t}]</span><span class="l${type}">${msg}</span>`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── Proxy helpers ──────────────────────────────────────────────
+function proxyUrl() { return document.getElementById('proxyUrl').value.trim().replace(/\/$/, ''); }
+
+async function geckoFetch(path) {
+  const base = proxyUrl();
+  if (!base) throw new Error('No proxy URL configured');
+  const res = await fetch(`${base}${path}`, { headers:{ 'Accept':'application/json' } });
+  if (res.status === 429) throw new Error('CoinGecko rate limit (429) — slow down');
+  if (!res.ok) throw new Error(`HTTP ${res.status} from proxy`);
+  return res.json();
+}
+
+async function testProxy() {
+  const statusEl = document.getElementById('proxyStatus');
+  statusEl.className = 'proxy-status idle';
+  statusEl.textContent = 'TESTING…';
+  try {
+    const data = await geckoFetch('/ping');
+    if (data.gecko_says) {
+      statusEl.className = 'proxy-status ok';
+      statusEl.textContent = '✓ PROXY OK';
+      log('Proxy test passed — CoinGecko reachable via Worker', 'ok');
+    } else {
+      throw new Error('Unexpected response');
+    }
+  } catch (e) {
+    statusEl.className = 'proxy-status err';
+    statusEl.textContent = '✗ PROXY FAILED';
+    log(`Proxy test failed: ${e.message}`, 'err');
+  }
+}
+
+// ── Chain / Category toggle ────────────────────────────────────
+function toggleChain(btn, cls) {
+  const chain = btn.dataset.chain;
+  if (activeChains.has(chain)) {
+    activeChains.delete(chain);
+    btn.classList.remove(cls);
+  } else {
+    activeChains.add(chain);
+    btn.classList.add(cls);
+  }
+}
+
+document.getElementById('catPills').querySelectorAll('[data-cat]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const cat = btn.dataset.cat;
+    if (activeCats.has(cat)) {
+      activeCats.delete(cat);
+      btn.classList.remove('active-cat');
+    } else {
+      activeCats.add(cat);
+      btn.classList.add('active-cat');
+    }
+  });
+});
+
+// ── Futures exchange lists ─────────────────────────────────────
+async function loadFuturesLists() {
+  // Bybit linear perps
+  if (document.getElementById('chkBybit').checked) {
+    try {
+      const d = await fetch(BYBIT_TICKERS_URL).then(r => r.json());
+      bybitSymbols = new Set(
+        (d.result?.list || []).map(t => t.symbol.replace('USDT','').toUpperCase())
+      );
+      log(`Bybit: ${bybitSymbols.size} USDT-perp symbols loaded`, 'ok');
+    } catch(e) {
+      log(`Bybit symbol list failed: ${e.message}`, 'wrn');
+    }
+  }
+
+  // Binance USDT-M futures
+  if (document.getElementById('chkBinance').checked) {
+    try {
+      const d = await fetch(BINANCE_FAPI_URL).then(r => r.json());
+      binanceSymbols = new Set(
+        (d.symbols || [])
+          .filter(s => s.quoteAsset === 'USDT' && s.contractType === 'PERPETUAL' && s.status === 'TRADING')
+          .map(s => s.baseAsset.toUpperCase())
+      );
+      log(`Binance: ${binanceSymbols.size} USDT-M perp symbols loaded`, 'ok');
+    } catch(e) {
+      log(`Binance symbol list failed: ${e.message}`, 'wrn');
+    }
+  }
+}
+
+// ── Category matching ──────────────────────────────────────────
+// Returns { matched: bool, matchedGroups: string[], matchedCats: string[] }
+function matchCategories(coinCategories) {
+  const lower = (coinCategories || []).map(c => c.toLowerCase());
+  const matchedGroups = [];
+  const matchedCats   = [];
+
+  for (const [group, keywords] of Object.entries(CAT_GROUPS)) {
+    if (!activeCats.has(group)) continue;
+    for (const kw of keywords) {
+      for (const cat of lower) {
+        if (cat.includes(kw) || kw.includes(cat)) {
+          if (!matchedGroups.includes(group)) matchedGroups.push(group);
+          // find original case cat
+          const orig = coinCategories[lower.indexOf(cat)];
+          if (orig && !matchedCats.includes(orig)) matchedCats.push(orig);
+          break;
+        }
+      }
+    }
+  }
+
+  return { matched: matchedGroups.length > 0, matchedGroups, matchedCats };
+}
+
+// ── Chain matching ─────────────────────────────────────────────
+function matchChain(platforms) {
+  // platforms = { chain_id: contract_address, ... }
+  for (const chain of activeChains) {
+    if (platforms && platforms[chain] !== undefined) return chain;
+  }
+  return null;
+}
+
+// ── Progress helpers ───────────────────────────────────────────
+function setProgress(done, total, msg) {
+  const pct = total > 0 ? (done / total * 100).toFixed(1) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  if (msg) document.getElementById('progressMsg').textContent = msg;
+}
+
+function updateStats() {
+  const sol     = results.filter(r => r.chain === 'solana').length;
+  const eth     = results.filter(r => r.chain === 'ethereum').length;
+  const bnb     = results.filter(r => r.chain === 'binance-smart-chain').length;
+  const listed  = results.filter(r => r.bybit || r.binance).length;
+  document.getElementById('s-total').textContent   = results.length;
+  document.getElementById('s-sol').textContent     = sol;
+  document.getElementById('s-eth').textContent     = eth;
+  document.getElementById('s-bnb').textContent     = bnb;
+  document.getElementById('s-listed').textContent  = listed;
+}
+
+// ── Main scan ──────────────────────────────────────────────────
+async function startScan() {
+  if (isScanning) { shouldStop = true; return; }
+  if (!proxyUrl()) {
+    log('No Cloudflare Worker URL set — paste it in the field above', 'err');
+    return;
+  }
+  if (activeChains.size === 0) { log('Select at least one chain', 'wrn'); return; }
+  if (activeCats.size === 0)   { log('Select at least one AI category', 'wrn'); return; }
+
+  isScanning = true; shouldStop = false; results = [];
+  document.getElementById('scanBtn').textContent = 'STOP';
+  document.getElementById('scanBtn').classList.add('stop-mode');
+  document.getElementById('progressWrap').classList.add('visible');
+  document.getElementById('exportBtn').disabled = true;
+  document.getElementById('exportJsonBtn').disabled = true;
+  renderTable();
+
+  log('═══ SCAN STARTED ═══', 'inf');
+
+  try {
+    // Step 1: Load futures lists
+    log('Loading futures exchange symbol lists…', 'inf');
+    setProgress(0, 1, 'Fetching futures listings…');
+    await loadFuturesLists();
+
+    // Step 2: Fetch CoinGecko /coins/list?include_platform=true
+    // This gives us ALL coins with their platform addresses
+    // so we can filter by chain before making individual calls
+    log('Fetching CoinGecko coin list with platforms…', 'inf');
+    setProgress(0, 1, 'Fetching coin list (may take 3-5s)…');
+
+    let coinList;
+    try {
+      coinList = await geckoFetch('/coins/list?include_platform=true');
+      log(`Got ${coinList.length} coins from CoinGecko`, 'ok');
+    } catch(e) {
+      log(`Failed to fetch coin list: ${e.message}`, 'err');
+      throw e;
+    }
+
+    // Step 3: Filter by chain — only keep coins on selected chains
+    const chainCandidates = coinList.filter(coin => matchChain(coin.platforms) !== null);
+    log(`Chain filter: ${chainCandidates.length} coins on selected chains`, 'ok');
+
+    if (chainCandidates.length === 0) {
+      log('No coins found on selected chains', 'wrn');
+      finish();
+      return;
+    }
+
+    // Step 4: Fetch market data in pages to get categories + market cap
+    // /coins/markets gives us categories, market cap, volume per coin
+    // Max 250 per page, so we batch the candidates by their CoinGecko IDs
+    // We process in chunks of 250 ids at a time
+    const CHUNK     = 250;
+    const RATE_DELAY = 2200; // ms between pages (free tier: ~30 req/min)
+    let scanned     = 0;
+    let matchCount  = 0;
+    const futuresOnly = document.getElementById('chkFuturesOnly').checked;
+
+    // Build id→platforms lookup from coinList for quick access
+    const idToPlatforms = {};
+    coinList.forEach(c => { idToPlatforms[c.id] = c.platforms || {}; });
+
+    const totalChunks = Math.ceil(chainCandidates.length / CHUNK);
+    log(`Scanning ${chainCandidates.length} coins in ${totalChunks} pages…`, 'inf');
+
+    for (let ci = 0; ci < chainCandidates.length; ci += CHUNK) {
+      if (shouldStop) break;
+
+      const chunk    = chainCandidates.slice(ci, ci + CHUNK);
+      const ids      = chunk.map(c => c.id).join(',');
+      const pageNum  = Math.floor(ci / CHUNK) + 1;
+
+      setProgress(ci, chainCandidates.length, `Scanning page ${pageNum}/${totalChunks}…`);
+      log(`Page ${pageNum}/${totalChunks} — fetching ${chunk.length} coins…`, 'inf');
+
+      let page;
+      try {
+        const params = new URLSearchParams({
+          vs_currency:          'usd',
+          ids:                  ids,
+          order:                'market_cap_desc',
+          per_page:             CHUNK,
+          page:                 1,
+          sparkline:            false,
+          price_change_percentage: '24h',
+        });
+        page = await geckoFetch(`/coins/markets?${params}`);
+      } catch(e) {
+        log(`Page ${pageNum} failed: ${e.message} — waiting 5s then retrying…`, 'wrn');
+        await sleep(5000);
+        try {
+          const params = new URLSearchParams({
+            vs_currency:'usd', ids, order:'market_cap_desc',
+            per_page:CHUNK, page:1, sparkline:false,
+          });
+          page = await geckoFetch(`/coins/markets?${params}`);
+        } catch(e2) {
+          log(`Page ${pageNum} retry failed: ${e2.message} — skipping`, 'err');
+          scanned += chunk.length;
+          continue;
+        }
+      }
+
+      // /coins/markets does NOT return categories — we need a per-coin call for that.
+      // BUT: to avoid hammering the API with 5000 calls, we use a smarter approach:
+      // 1. First filter by chain (already done above)
+      // 2. For coins that survived the chain filter, we check categories
+      //    via /coins/{id} slim call — but ONLY for coins with mcap > threshold
+      //    to keep the scan fast and relevant.
+      //
+      // We process page results and for each coin, fetch slim detail for categories.
+      const MCAP_THRESHOLD = 10000; // $10K minimum to filter dust
+      const relevantCoins  = (page || []).filter(c => (c.market_cap || 0) > MCAP_THRESHOLD);
+
+      // Process in mini-batches of 5 with small delays to respect rate limits
+      const MINI_BATCH  = 5;
+      const MINI_DELAY  = 400; // ms between mini-batches
+
+      for (let ri = 0; ri < relevantCoins.length; ri += MINI_BATCH) {
+        if (shouldStop) break;
+        const miniBatch = relevantCoins.slice(ri, ri + MINI_BATCH);
+
+        await Promise.all(miniBatch.map(async (coin) => {
+          scanned++;
+          document.getElementById('s-scanned').textContent = scanned;
+
+          // Determine chain for this coin
+          const platforms = idToPlatforms[coin.id] || {};
+          const chain     = matchChain(platforms);
+          if (!chain) return; // shouldn't happen but guard anyway
+
+          // Fetch slim coin detail for categories
+          let categories = [];
+          try {
+            const params = 'localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false';
+            const detail = await geckoFetch(`/coins/${coin.id}?${params}`);
+            categories   = detail.categories || [];
+          } catch(e) {
+            // If detail fetch fails, skip category check — coin won't match
+            return;
+          }
+
+          // Check category match
+          const { matched, matchedCats } = matchCategories(categories);
+          if (!matched) return;
+
+          // Check futures listing
+          const sym     = (coin.symbol || '').toUpperCase();
+          const onBybit   = bybitSymbols.has(sym);
+          const onBinance = binanceSymbols.has(sym);
+
+          // Apply futures-only filter if enabled
+          if (futuresOnly && !onBybit && !onBinance) return;
+
+          // Build result object
+          const result = {
+            id:         coin.id,
+            symbol:     sym,
+            name:       coin.name,
+            chain,
+            platforms,
+            contract:   platforms[chain] || null,
+            categories: matchedCats,
+            allCats:    categories,
+            mcap:       coin.market_cap        || 0,
+            vol24h:     coin.total_volume      || 0,
+            price:      coin.current_price     || 0,
+            change24h:  coin.price_change_percentage_24h || 0,
+            rank:       coin.market_cap_rank   || 9999,
+            bybit:      onBybit,
+            binance:    onBinance,
+            image:      coin.image             || null,
+          };
+
+          results.push(result);
+          matchCount++;
+          updateStats();
+          renderTable();
+          log(`✓ ${sym} — ${CHAIN_MAP[chain]?.label || chain} — ${matchedCats.slice(0,2).join(', ')}${onBybit||onBinance?' — 🔥 FUTURES':''}`, 'ok');
+        }));
+
+        if (ri + MINI_BATCH < relevantCoins.length) await sleep(MINI_DELAY);
+      }
+
+      setProgress(Math.min(ci + CHUNK, chainCandidates.length), chainCandidates.length,
+        `Page ${pageNum}/${totalChunks} done — ${matchCount} AI coins found`);
+
+      // Rate limit delay between pages (skip after last chunk)
+      if (ci + CHUNK < chainCandidates.length && !shouldStop) {
+        log(`Waiting ${(RATE_DELAY/1000).toFixed(1)}s before next page (rate limit)…`, 'inf');
+        await sleep(RATE_DELAY);
+      }
+    }
+
+  } catch(e) {
+    log(`Scan error: ${e.message}`, 'err');
+  }
+
+  finish();
+}
+
+function finish() {
+  isScanning = false;
+  const btn  = document.getElementById('scanBtn');
+  btn.textContent = 'SCAN';
+  btn.classList.remove('stop-mode');
+  setProgress(100, 100, shouldStop ? 'Scan stopped by user' : 'Scan complete');
+  document.getElementById('exportBtn').disabled     = results.length === 0;
+  document.getElementById('exportJsonBtn').disabled = results.length === 0;
+  log(`═══ SCAN ${shouldStop ? 'STOPPED' : 'COMPLETE'} — ${results.length} AI coins found ═══`,
+    results.length > 0 ? 'ok' : 'wrn');
+  shouldStop = false;
+}
+
+// ── Sleep util ─────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── View filter ────────────────────────────────────────────────
+function setView(f, btn) {
+  viewFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+// ── Format helpers ─────────────────────────────────────────────
+function fmtNum(n) {
+  if (!n || n === 0) return '—';
+  if (n >= 1e9)  return '$' + (n/1e9).toFixed(2)  + 'B';
+  if (n >= 1e6)  return '$' + (n/1e6).toFixed(2)  + 'M';
+  if (n >= 1e3)  return '$' + (n/1e3).toFixed(1)  + 'K';
+  return '$' + n.toFixed(2);
+}
+
+// ── Render table ───────────────────────────────────────────────
+function renderTable() {
+  const wrap = document.getElementById('tableWrap');
+
+  let filtered = results;
+  if      (viewFilter === 'sol')     filtered = results.filter(r => r.chain === 'solana');
+  else if (viewFilter === 'eth')     filtered = results.filter(r => r.chain === 'ethereum');
+  else if (viewFilter === 'bnb')     filtered = results.filter(r => r.chain === 'binance-smart-chain');
+  else if (viewFilter === 'futures') filtered = results.filter(r => r.bybit || r.binance);
+
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<div class="table-empty"><span class="big">◈</span>${
+      results.length === 0
+        ? 'CONFIGURE PROXY · SELECT CHAINS · PRESS SCAN'
+        : 'NO RESULTS MATCH THIS FILTER'
+    }</div>`;
+    return;
+  }
+
+  // Sort by market cap desc
+  const sorted = [...filtered].sort((a,b) => b.mcap - a.mcap);
+
+  const rows = sorted.map((r, i) => {
+    const cm    = CHAIN_MAP[r.chain] || { label:r.chain, cls:'chain-other' };
+    const catHtml = r.categories.slice(0,3).map(c =>
+      `<span class="cat-tag ai-tag">${c}</span>`
+    ).join('');
+    const chg     = r.change24h || 0;
+    const chgCol  = chg >= 0 ? '#00e676' : '#ff4466';
+    const chgStr  = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+
+    const bybitHtml   = document.getElementById('chkBybit').checked
+      ? `<div class="fut-badge ${r.bybit ? 'fut-yes' : 'fut-no'}">${r.bybit ? '✓' : '—'} BYBIT</div>` : '';
+    const binanceHtml = document.getElementById('chkBinance').checked
+      ? `<div class="fut-badge ${r.binance ? 'fut-yes' : 'fut-no'}">${r.binance ? '✓' : '—'} BINANCE</div>` : '';
+
+    return `<tr>
+      <td class="td-rank">${i+1}</td>
+      <td>
+        <div class="td-coin">
+          <div>
+            <div class="coin-sym">${r.symbol}</div>
+            <div class="coin-name">${r.name}</div>
+          </div>
+        </div>
+      </td>
+      <td class="td-chain">
+        <span class="chain-badge ${cm.cls}">${cm.label}</span>
+        ${r.contract ? `<div style="font-size:8px;color:var(--muted);margin-top:2px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.contract}">${r.contract.slice(0,8)}…</div>` : ''}
+      </td>
+      <td class="td-cats">${catHtml}</td>
+      <td class="td-futures">${bybitHtml}${binanceHtml}</td>
+      <td class="td-mcap">${fmtNum(r.mcap)}</td>
+      <td class="td-vol">${fmtNum(r.vol24h)}</td>
+      <td style="font-family:var(--mono);font-size:10px;color:${chgCol};white-space:nowrap">${chgStr}</td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>COIN</th>
+        <th>CHAIN</th>
+        <th>AI CATEGORIES</th>
+        <th>FUTURES</th>
+        <th style="text-align:right">MCAP</th>
+        <th style="text-align:right">VOL 24H</th>
+        <th>24H CHG</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ── Export CSV ─────────────────────────────────────────────────
+function exportCSV() {
+  const headers = ['Rank','Symbol','Name','Chain','Contract','Categories','Bybit Futures','Binance Futures','Market Cap','Volume 24H','Price','24H Change %','CoinGecko ID'];
+  const rows    = [...results]
+    .sort((a,b) => b.mcap - a.mcap)
+    .map((r, i) => [
+      i+1,
+      r.symbol,
+      `"${r.name}"`,
+      CHAIN_MAP[r.chain]?.label || r.chain,
+      r.contract || '',
+      `"${r.categories.join(' | ')}"`,
+      r.bybit   ? 'YES' : 'NO',
+      r.binance ? 'YES' : 'NO',
+      r.mcap    || 0,
+      r.vol24h  || 0,
+      r.price   || 0,
+      (r.change24h || 0).toFixed(2),
+      r.id,
+    ].join(','));
+
+  const csv  = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `ai-chain-scan-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  log(`Exported ${results.length} coins to CSV`, 'ok');
+}
+
+// ── Export JSON ────────────────────────────────────────────────
+function exportJSON() {
+  const data = {
+    meta: {
+      generated:   new Date().toISOString(),
+      tool:        'ATL AI Chain Scanner',
+      chains:      [...activeChains],
+      categories:  [...activeCats],
+      totalCoins:  results.length,
+      futuresCount: results.filter(r => r.bybit || r.binance).length,
+    },
+    coins: [...results]
+      .sort((a,b) => b.mcap - a.mcap)
+      .map((r, i) => ({
+        rank:       i+1,
+        id:         r.id,
+        symbol:     r.symbol,
+        name:       r.name,
+        chain:      r.chain,
+        chainLabel: CHAIN_MAP[r.chain]?.label || r.chain,
+        contract:   r.contract,
+        aiCategories: r.categories,
+        allCategories: r.allCats,
+        futures: { bybit: r.bybit, binance: r.binance },
+        market: {
+          cap:      r.mcap,
+          volume24h:r.vol24h,
+          price:    r.price,
+          change24h:r.change24h,
+          rank:     r.rank,
+        },
+      })),
+  };
+
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `ai-chain-scan-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  log(`Exported ${results.length} coins to JSON`, 'ok');
+}
+
+// ── Checkbox styling ───────────────────────────────────────────
+document.querySelectorAll('.fcheck input').forEach(cb => {
+  cb.addEventListener('change', function() {
+    this.closest('.fcheck').classList.toggle('checked', this.checked);
+  });
+});
+</script>
+</body>
+</html>
